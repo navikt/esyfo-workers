@@ -12,6 +12,7 @@ groups:
         for: 10m
         labels:
           severity: warning
+          namespace: team-esyfo
         annotations:
           summary: En forfalt bestilling har ventet i over ti minutter.
       - alert: OutboxFailed
@@ -24,6 +25,7 @@ groups:
         for: 2m
         labels:
           severity: warning
+          namespace: team-esyfo
         annotations:
           summary: Minst én bestilling krever manuell vurdering.
       - alert: OutboxSnapshotMissing
@@ -44,6 +46,7 @@ groups:
           ) > 3
         labels:
           severity: warning
+          namespace: team-esyfo
         annotations:
           summary: Flere behandlinger har mistet eierskap eller mangler bekreftet utfall.
       - alert: OutboxExpiredLeases
@@ -56,5 +59,6 @@ groups:
         for: 10m
         labels:
           severity: warning
+          namespace: team-esyfo
         annotations:
           summary: Køen har hatt utløpte reservasjoner i minst ti minutter.

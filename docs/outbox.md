@@ -7,6 +7,9 @@ ved oppstart. SQL-filene ligger under `esyfo-workers/migrations` i JAR-filen for
 holde dem adskilt fra appens vanlige Flyway-lokasjon. Bruk samme PostgreSQL-skjema
 og søkesti for Exposed og SQL. Tabellen heter `outbox`.
 
+SQL-filene bruker [Apache 2.0](../licenses/Apache-2.0.txt). Se [NOTICE](../NOTICE)
+for opphav og tilpasninger når du kopierer migreringene til appen.
+
 - **Ny tabell.** Kopier [grunnskjemaet](../esyfo-workers/src/main/resources/esyfo-workers/migrations/V1__outbox.sql) og
   [utvidelsen](../esyfo-workers/src/main/resources/esyfo-workers/migrations/V2__outbox_failures.sql)
   som to nye Flyway-migreringer, i den rekkefølgen. Flyway kan melde at
@@ -42,6 +45,75 @@ og søkesti for Exposed og SQL. Tabellen heter `outbox`.
    effekt ved gjentatt levering, og at kømålingen er fersk. Ved dubletter,
    økende køalder eller uventet `FAILED`, stans ny behandling, behold radene
    og avstem mottakeren før en eventuell tilbakeføring.
+
+## Registrer en handler
+
+Eksempelet forutsetter at appens `Database` og `MeterRegistry` allerede er
+registrert i Ktor DI. Appen leverer `deliver`, som skal vente på mottakerens
+bekreftelse og bruke den oppgitte tidsfristen på klientkallet.
+
+```kotlin
+import io.ktor.server.application.Application
+import io.ktor.server.plugins.di.dependencies
+import no.nav.esyfo.workers.outbox.*
+import no.nav.esyfo.workers.startWorkers
+import no.nav.esyfo.workers.workers
+import java.util.UUID
+import kotlin.time.Duration
+
+val orderCreated = MessageType("ORDER_CREATED")
+
+fun Application.orderWorkers(deliver: suspend (UUID, String, Duration) -> Unit) {
+    val handler = OutboxHandler { message, budget ->
+        deliver(message.id, message.externalRef, budget)
+        Outcome.Sent
+    }
+    dependencies {
+        workers {
+            outboxWorkers(OutboxRegistration(orderCreated, handler))
+        }
+    }
+    val group = startWorkers()
+    // Koble group.isAlive() til appens livstegn.
+}
+```
+
+Kall `startWorkers()` én gang etter migrering. Registrer klienter og pool før
+gruppen så Ktor DI lukker jobbene først. Har appen flere databaser, kan du angi
+`outboxWorkers(database = ordersDb, metrics = registry, registrations = listOf(...))`.
+Du kan kombinere listen med andre jobber i samme `workers`-blokk.
+
+## Lagre bestillingen i domenetransaksjonen
+
+```kotlin
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+
+fun JdbcTransaction.queueOrder(orderId: UUID): EnqueueResult =
+    enqueueOutboxMessage(
+        NewMessage(
+            type = orderCreated,
+            dedupKey = orderId.toString(),
+            externalRef = orderId.toString(),
+        ),
+    )
+```
+
+Kall `queueOrder(order.id)` i samme Exposed-transaksjon som lagrer ordren.
+Ved rollback forsvinner begge endringene. En ny innlegging med samme type og
+nøkkel returnerer `DUPLICATE` og bevarer den første raden. [Hele eksempelet](../example/src/main/kotlin/example/Orders.kt)
+viser både domeneskrivet og hva som skjer ved gjentatte HTTP-kall.
+
+## Håndter gjentatt levering
+
+**Samme bestilling kan bli levert flere ganger.** En pod kan forsvinne etter at
+mottakeren har bekreftet, før databasen har fått kvitteringen. Send `message.id`
+som stabil idempotensnøkkel. Mottakeren må huske nøkkelen sammen med effekten.
+En ny reservasjon får et nytt token, så tokenet er uegnet som idempotensnøkkel.
+
+Avklar retry, parkering og lagringstid før utrulling.
+Bruk [driftsveiledningen](drift.md) til å sette opp alarmer, dashboard,
+livstegn og gjenoppretting. Sett reelle tidsgrenser på klienter og pool.
+Blokkerende I/O kan fortsette etter at en korutine er avbrutt.
 
 ## Hva som blir lagret
 

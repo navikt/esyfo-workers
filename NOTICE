@@ -1,5 +1,14 @@
 esyfo-workers
 Copyright 2026 Nav
 
-The outbox schema follows the contract of navikt/syfo-oppfolgingsplan-backend
-(V26, V29, Apache License 2.0), extended for permanent failures and recovery.
+The project is distributed under the MIT License. The SQL migrations in
+esyfo-workers/migrations in the runtime JAR are covered by Apache License 2.0.
+The license text is in licenses/Apache-2.0.txt (under META-INF in the JAR).
+
+Source of the outbox schema:
+https://github.com/navikt/syfo-oppfolgingsplan-backend/tree/e9f6db375f57cf714d439cfd4db9a6e87b9c25f3/src/main/resources/db/migration
+
+V1__outbox.sql is an unchanged copy of V26__create_generic_outbox.sql.
+V2__outbox_failures.sql adds failure handling and recovery. It adapts the
+index from V29__add_ready_outbox_supersede_index.sql for transactional
+creation with IF NOT EXISTS.
