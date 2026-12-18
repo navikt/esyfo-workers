@@ -2,7 +2,7 @@
 kotlin = "2.4.21"
 ktor = "3.6.2"
 coroutines = "1.11.0"
-exposed = "1.6.1"
+exposed = "1.6.2"
 kotlinx-json = "1.13.0"
 micrometer = "1.18.0"
 logger = "0.4.0"
