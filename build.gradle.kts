@@ -28,13 +28,8 @@ subprojects {
     extensions.configure<JavaPluginExtension> {
         withSourcesJar()
     }
-    val includesOutboxSchema = project.name == "esyfo-workers"
     tasks.withType<Jar>().configureEach {
         from(rootProject.file("LICENSE.md")) { into("META-INF") }
-        if (includesOutboxSchema) {
-            from(rootProject.file("NOTICE")) { into("META-INF") }
-            from(rootProject.file("licenses/Apache-2.0.txt")) { into("META-INF/licenses") }
-        }
         isPreserveFileTimestamps = false
         isReproducibleFileOrder = true
     }
@@ -61,14 +56,6 @@ subprojects {
                             name.set("MIT")
                             url.set("https://opensource.org/license/mit")
                             distribution.set("repo")
-                        }
-                        if (includesOutboxSchema) {
-                            license {
-                                name.set("Apache-2.0")
-                                url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
-                                distribution.set("repo")
-                                comments.set("Only the bundled SQL migrations. See META-INF/NOTICE.")
-                            }
                         }
                     }
                     scm {
