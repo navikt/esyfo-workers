@@ -94,8 +94,4 @@ Kontakt oss i [#esyfo på Slack](https://nav-it.slack.com/archives/C012X796B4L).
 
 ## Lisens
 
-Fra og med 0.1.1 bruker biblioteket og testpakken [MIT](LICENSE.md).
-SQL-migreringene beholder [Apache 2.0](licenses/Apache-2.0.txt).
-Se [NOTICE](NOTICE) for opphav og tilpasninger.
-[Versjon 0.1.0](https://github.com/navikt/esyfo-workers/blob/v0.1.0/LICENSE)
-ble utgitt under Apache 2.0.
+[MIT](LICENSE.md)

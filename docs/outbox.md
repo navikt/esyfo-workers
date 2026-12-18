@@ -7,9 +7,6 @@ ved oppstart. SQL-filene ligger under `esyfo-workers/migrations` i JAR-filen for
 holde dem adskilt fra appens vanlige Flyway-lokasjon. Bruk samme PostgreSQL-skjema
 og søkesti for Exposed og SQL. Tabellen heter `outbox`.
 
-SQL-filene bruker [Apache 2.0](../licenses/Apache-2.0.txt). Se [NOTICE](../NOTICE)
-for opphav og tilpasninger når du kopierer migreringene til appen.
-
 - **Ny tabell.** Kopier [grunnskjemaet](../esyfo-workers/src/main/resources/esyfo-workers/migrations/V1__outbox.sql) og
   [utvidelsen](../esyfo-workers/src/main/resources/esyfo-workers/migrations/V2__outbox_failures.sql)
   som to nye Flyway-migreringer, i den rekkefølgen. Flyway kan melde at
