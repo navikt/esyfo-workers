@@ -4,12 +4,20 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      time: "01:18"
+      timezone: Europe/Oslo
     groups:
       exposed:
         patterns: ["org.jetbrains.exposed:*"]
       ktor:
         patterns: ["io.ktor:*"]
   - package-ecosystem: github-actions
+    exclude-paths:
+      - ".github/workflows/dependenator.lock.yml"
+      - ".github/workflows/dependency-validation.yaml"
+      - ".github/workflows/dependenator-automerge.yaml"
     directory: /
     schedule:
       interval: weekly
+      time: "01:24"
+      timezone: Europe/Oslo

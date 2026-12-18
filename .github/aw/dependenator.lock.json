@@ -1,0 +1,6 @@
+{
+  "workflows/dependenator-automerge.yaml": "89b6978a6e67778b465eec0a9fad6eda933e4922a7b3b7b3ea49e69fe76f22f8",
+  "workflows/dependenator.md": "bdf04a108a87ebff895a3e0e5e949df54c8fb193fc7f4f6e8cf3267ed7d7f6e2",
+  "workflows/dependency-validation.yaml": "69693e5ed7764106a02231f098e3fed5399645bda9077ff1d9230da488ac66bc",
+  "workflows/dependenator.lock.yml": "fcb557299e2014309ab8406f19c49b427ec193558913fb5fec492758c2858118"
+}
