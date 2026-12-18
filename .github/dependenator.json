@@ -1,6 +1,6 @@
 {
   "nightly": true,
-  "automerge": "preview",
+  "automerge": "enabled",
   "allowNais": false,
   "java": "21",
   "gradleDirectory": "",
