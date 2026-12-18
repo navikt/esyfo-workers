@@ -1,0 +1,7 @@
+<configuration>
+    <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder" />
+    </appender>
+    <logger name="no.nav.esyfo.workers" level="WARN" />
+    <root level="OFF"><appender-ref ref="JSON" /></root>
+</configuration>

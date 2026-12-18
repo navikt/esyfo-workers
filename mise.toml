@@ -1,0 +1,8 @@
+[tools]
+java = "temurin-21"
+
+[tasks.verify]
+run = "./scripts/verify.sh"
+
+[tasks.format]
+run = ["./gradlew ktlintFormat", "./gradlew -p example ktlintFormat"]

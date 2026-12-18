@@ -1,0 +1,62 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version from gradle.properties
+        type: string
+        required: true
+      dry_run:
+        description: Verify both artifacts and check availability without publishing
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'navikt/esyfo-workers' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/verify.yaml
+  release:
+    needs: verify
+    if: github.repository == 'navikt/esyfo-workers' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: maven-*
+          path: build/
+      - name: Compare both builds and refuse to overwrite a release
+        env:
+          VERSION: ${{ inputs.version }}
+          CHECK_REGISTRY: 'true'
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          ./scripts/check-release.sh "$VERSION" build/maven-21 build/maven-25
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: ${{ !inputs.dry_run }}
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Publish the tested Maven files
+        if: ${{ !inputs.dry_run }}
+        env:
+          VERSION: ${{ inputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          ./gradlew --no-daemon -p .github/release-maven publish \
+            "-PreleaseVersion=$VERSION" "-Pstaging=$PWD/build/maven-21"

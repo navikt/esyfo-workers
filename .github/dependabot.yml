@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      exposed:
+        patterns: ["org.jetbrains.exposed:*"]
+      ktor:
+        patterns: ["io.ktor:*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

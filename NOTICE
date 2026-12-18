@@ -1,0 +1,5 @@
+esyfo-workers
+Copyright 2026 Nav
+
+The outbox schema follows the contract of navikt/syfo-oppfolgingsplan-backend
+(V26, V29, Apache License 2.0), extended for permanent failures and recovery.

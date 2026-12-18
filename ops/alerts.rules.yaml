@@ -1,0 +1,60 @@
+# Example for one app. In a PrometheusRule, put groups under spec.
+groups:
+  - name: esyfo-workers
+    rules:
+      - alert: OutboxOverdue
+        expr: |
+          max by (namespace, app, message_type) (
+            esyfo_outbox_oldest_due_seconds{namespace="team-esyfo",app="orders"}
+            and on(namespace, app, pod, message_type)
+            (time() - esyfo_outbox_snapshot_timestamp_seconds{namespace="team-esyfo",app="orders"} < 120)
+          ) > 600
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: En forfalt bestilling har ventet i over ti minutter.
+      - alert: OutboxFailed
+        expr: |
+          max by (namespace, app, message_type) (
+            esyfo_outbox_failed{namespace="team-esyfo",app="orders"}
+            and on(namespace, app, pod, message_type)
+            (time() - esyfo_outbox_snapshot_timestamp_seconds{namespace="team-esyfo",app="orders"} < 120)
+          ) > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Minst én bestilling krever manuell vurdering.
+      - alert: OutboxSnapshotMissing
+        expr: |
+          absent(esyfo_outbox_snapshot_timestamp_seconds{namespace="team-esyfo",app="orders",message_type="ORDER_CREATED"} > time() - 120)
+        for: 3m
+        labels:
+          severity: warning
+          namespace: team-esyfo
+          app: orders
+          message_type: ORDER_CREATED
+        annotations:
+          summary: Det finnes ingen fersk måling av køen.
+      - alert: WorkerClaimLoss
+        expr: |
+          sum by (namespace, app, worker) (
+            increase(esyfo_worker_rows_total{namespace="team-esyfo",app="orders",result=~"CLAIM_LOST|TIMED_OUT|PROCESSING_FAILED"}[15m])
+          ) > 3
+        labels:
+          severity: warning
+        annotations:
+          summary: Flere behandlinger har mistet eierskap eller mangler bekreftet utfall.
+      - alert: OutboxExpiredLeases
+        expr: |
+          max by (namespace, app, message_type) (
+            esyfo_outbox_expired{namespace="team-esyfo",app="orders"}
+            and on(namespace, app, pod, message_type)
+            (time() - esyfo_outbox_snapshot_timestamp_seconds{namespace="team-esyfo",app="orders"} < 120)
+          ) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Køen har hatt utløpte reservasjoner i minst ti minutter.

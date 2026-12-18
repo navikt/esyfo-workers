@@ -1,0 +1,49 @@
+name: Verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Library and example on Java ${{ matrix.java }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - java: '21'
+            postgres: 'postgres:17-alpine'
+          - java: '25'
+            postgres: 'postgres:18-alpine'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            ${{ matrix.java }}
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-disabled: ${{ github.event_name == 'workflow_dispatch' }}
+      - run: ./scripts/verify.sh "-PtestJavaVersion=$TEST_JAVA_VERSION"
+        env:
+          WORKERS_POSTGRES_IMAGE: ${{ matrix.postgres }}
+          TEST_JAVA_VERSION: ${{ matrix.java }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: maven-${{ matrix.java }}
+          path: build/repository/
+          if-no-files-found: error
+          retention-days: 2

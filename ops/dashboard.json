@@ -1,0 +1,639 @@
+{
+  "title": "Bakgrunnsjobber og outbox",
+  "uid": "esyfo-workers",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "tags": [
+    "team-esyfo",
+    "workers"
+  ],
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "prometheus",
+        "label": "Datakilde",
+        "type": "datasource",
+        "query": "prometheus",
+        "refresh": 1
+      },
+      {
+        "type": "textbox",
+        "name": "namespace",
+        "label": "Namespace",
+        "current": {
+          "value": "team-esyfo",
+          "text": "team-esyfo"
+        },
+        "query": "team-esyfo"
+      },
+      {
+        "name": "app",
+        "label": "App",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "$prometheus"
+        },
+        "query": "label_values(esyfo_worker_heartbeat_age_seconds{namespace=\"$namespace\"}, app)",
+        "refresh": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "id": 1,
+      "title": "Eldste forfalte bestilling",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(message_type) (esyfo_outbox_oldest_due_seconds{namespace=\"$namespace\",app=\"$app\"} and on(namespace,app,pod,message_type) (time() - esyfo_outbox_snapshot_timestamp_seconds{namespace=\"$namespace\",app=\"$app\"} < 120))",
+          "legendFormat": "Forfalt · {{message_type}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 2,
+      "title": "Kø per meldingstype",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(message_type) (esyfo_outbox_due{namespace=\"$namespace\",app=\"$app\"} and on(namespace,app,pod,message_type) (time() - esyfo_outbox_snapshot_timestamp_seconds{namespace=\"$namespace\",app=\"$app\"} < 120))",
+          "legendFormat": "Klar · {{message_type}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "max by(message_type) (esyfo_outbox_waiting{namespace=\"$namespace\",app=\"$app\"} and on(namespace,app,pod,message_type) (time() - esyfo_outbox_snapshot_timestamp_seconds{namespace=\"$namespace\",app=\"$app\"} < 120))",
+          "legendFormat": "Alle uferdige · {{message_type}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        },
+        {
+          "refId": "C",
+          "expr": "max by(message_type) (esyfo_outbox_retrying{namespace=\"$namespace\",app=\"$app\"} and on(namespace,app,pod,message_type) (time() - esyfo_outbox_snapshot_timestamp_seconds{namespace=\"$namespace\",app=\"$app\"} < 120))",
+          "legendFormat": "Nytt forsøk · {{message_type}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 3,
+      "title": "Krever oppfølging",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(message_type) (esyfo_outbox_failed{namespace=\"$namespace\",app=\"$app\"} and on(namespace,app,pod,message_type) (time() - esyfo_outbox_snapshot_timestamp_seconds{namespace=\"$namespace\",app=\"$app\"} < 120))",
+          "legendFormat": "Parkert · {{message_type}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "max by(message_type) (esyfo_outbox_expired{namespace=\"$namespace\",app=\"$app\"} and on(namespace,app,pod,message_type) (time() - esyfo_outbox_snapshot_timestamp_seconds{namespace=\"$namespace\",app=\"$app\"} < 120))",
+          "legendFormat": "Utløpt reservasjon · {{message_type}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 4,
+      "title": "Alder på kømåling",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - max by(message_type) (esyfo_outbox_snapshot_timestamp_seconds{namespace=\"$namespace\",app=\"$app\"})",
+          "legendFormat": "{{message_type}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 5,
+      "title": "Behandlinger per sekund",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(worker,result) (rate(esyfo_worker_rows_total{namespace=\"$namespace\",app=\"$app\"}[5m]))",
+          "legendFormat": "{{worker}} · {{result}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 6,
+      "title": "Ustartede rader og stopp siste 15 min",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(worker) (increase(esyfo_worker_unstarted_total{namespace=\"$namespace\",app=\"$app\"}[15m]))",
+          "legendFormat": "{{worker}} · ustartet",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "sum by(worker,reason) (increase(esyfo_worker_batches_total{namespace=\"$namespace\",app=\"$app\",reason=~\"BUDGET|FAILURES|NO_PROGRESS\"}[15m]))",
+          "legendFormat": "{{worker}} · {{reason}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 7,
+      "title": "Tid siden siste start",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by(worker,pod) (esyfo_worker_heartbeat_age_seconds{namespace=\"$namespace\",app=\"$app\"})",
+          "legendFormat": "{{worker}} · {{pod}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 8,
+      "title": "Gjennomsnittlig varighet per runde",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(worker) (rate(esyfo_worker_duration_seconds_sum{namespace=\"$namespace\",app=\"$app\"}[5m])) / sum by(worker) (rate(esyfo_worker_duration_seconds_count{namespace=\"$namespace\",app=\"$app\"}[5m]))",
+          "legendFormat": "{{worker}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 9,
+      "title": "Feil og overlapp siste 15 min",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(worker) (increase(esyfo_worker_errors_total{namespace=\"$namespace\",app=\"$app\"}[15m]))",
+          "legendFormat": "{{worker}} · feil",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "sum by(worker) (increase(esyfo_worker_overlaps_total{namespace=\"$namespace\",app=\"$app\"}[15m]))",
+          "legendFormat": "{{worker}} · overlapp",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 10,
+      "title": "Slettede bestillinger siste time",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(message_type) (increase(esyfo_outbox_deleted_total{namespace=\"$namespace\",app=\"$app\"}[1h]))",
+          "legendFormat": "{{message_type}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$prometheus"
+          },
+          "range": true
+        }
+      ]
+    }
+  ]
+}

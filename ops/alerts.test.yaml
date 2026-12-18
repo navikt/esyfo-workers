@@ -1,0 +1,74 @@
+rule_files:
+  - alerts.rules.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'esyfo_outbox_snapshot_timestamp_seconds{app="orders",namespace="team-esyfo",pod="a",message_type="ORDER_CREATED"}'
+        values: '0+60x15'
+      - series: 'esyfo_outbox_snapshot_timestamp_seconds{app="orders",namespace="team-esyfo",pod="b",message_type="ORDER_CREATED"}'
+        values: '0+0x15'
+      - series: 'esyfo_outbox_oldest_due_seconds{app="orders",namespace="team-esyfo",pod="a",message_type="ORDER_CREATED"}'
+        values: '750+60x15'
+      - series: 'esyfo_outbox_failed{app="orders",namespace="team-esyfo",pod="b",message_type="ORDER_CREATED"}'
+        values: '9+0x15'
+      - series: 'esyfo_outbox_failed{app="orders",namespace="team-esyfo",pod="a",message_type="ORDER_CREATED"}'
+        values: '0+0x15'
+      - series: 'esyfo_worker_rows_total{app="orders",namespace="team-esyfo",pod="a",worker="outbox.ORDER_CREATED",result="CLAIM_LOST"}'
+        values: '0+0x7 4+0x7'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: OutboxOverdue
+        exp_alerts:
+          - exp_labels: {app: orders, namespace: team-esyfo, message_type: ORDER_CREATED, severity: warning}
+            exp_annotations:
+              summary: En forfalt bestilling har ventet i over ti minutter.
+      - eval_time: 12m
+        alertname: OutboxFailed
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: OutboxSnapshotMissing
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: WorkerClaimLoss
+        exp_alerts:
+          - exp_labels: {app: orders, namespace: team-esyfo, worker: outbox.ORDER_CREATED, severity: warning}
+            exp_annotations:
+              summary: Flere behandlinger har mistet eierskap eller mangler bekreftet utfall.
+  - interval: 1m
+    input_series:
+      - series: 'esyfo_outbox_snapshot_timestamp_seconds{app="orders",namespace="team-esyfo",pod="a",message_type="ORDER_CREATED"}'
+        values: '0+60x4 240+0x10'
+      - series: 'esyfo_outbox_failed{app="orders",namespace="team-esyfo",pod="a",message_type="ORDER_CREATED"}'
+        values: '2+0x15'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: OutboxFailed
+        exp_alerts:
+          - exp_labels: {app: orders, namespace: team-esyfo, message_type: ORDER_CREATED, severity: warning}
+            exp_annotations:
+              summary: Minst én bestilling krever manuell vurdering.
+      - eval_time: 12m
+        alertname: OutboxSnapshotMissing
+        exp_alerts:
+          - exp_labels: {app: orders, namespace: team-esyfo, message_type: ORDER_CREATED, severity: warning}
+            exp_annotations:
+              summary: Det finnes ingen fersk måling av køen.
+  - interval: 1m
+    input_series:
+      - series: 'esyfo_outbox_snapshot_timestamp_seconds{app="orders",namespace="team-esyfo",pod="a",message_type="ORDER_CREATED"}'
+        values: '0+60x15'
+      - series: 'esyfo_outbox_expired{app="orders",namespace="team-esyfo",pod="a",message_type="ORDER_CREATED"}'
+        values: '1+0x15'
+      - series: 'esyfo_outbox_due{app="orders",namespace="team-esyfo",pod="a",message_type="ORDER_CREATED"}'
+        values: '0+0x15'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: OutboxExpiredLeases
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: OutboxExpiredLeases
+        exp_alerts:
+          - exp_labels: {app: orders, namespace: team-esyfo, message_type: ORDER_CREATED, severity: warning}
+            exp_annotations:
+              summary: Køen har hatt utløpte reservasjoner i minst ti minutter.
