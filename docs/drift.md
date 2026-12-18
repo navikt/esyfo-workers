@@ -1,13 +1,51 @@
 # Drift av bakgrunnsjobber
 
+## Koble appen til Nais
+
+Appen eier manifestet, databasetilkoblingen og endepunktene. Biblioteket
+kjører i appens prosess og trenger ingen egen Nais-ressurs.
+
+- **Livstegn og trafikk.** Bruk `group.isAlive()` i appens `liveness`.
+  La `readiness` svare på om appen kan ta imot trafikk. En utilgjengelig
+  mottaker bør normalt gi utsatt levering og alarm. Omstart hjelper sjelden.
+- **Stopp.** Test nedstenging ved `SIGTERM` med en aktiv handler. Beregn tid
+  til eventuell `preStop`, stopp av arbeidere og lukking av pool og klienter
+  innenfor poddens `terminationGracePeriodSeconds`. Se [Nais om livssyklus og helsesjekker](https://docs.nais.io/workloads/explanations/good-practices/).
+- **Målinger.** Eksponer samme Prometheus-register som jobbene får fra Ktor DI.
+  Sett `spec.prometheus.enabled` til `true` og `spec.prometheus.path` til appens
+  faktiske måleendepunkt, for eksempel `/internal/metrics`. Kontroller at
+  målingene dukker opp med forventet appnavn, namespace og pod i Grafana.
+- **Kapasitet.** Regn på maksimal samlet bruk av databaseforbindelser under
+  skalering og utrulling. Ta med andre jobber, migreringer og sikkerhetsmargin.
+  Sammenlign med `SHOW max_connections` og mål ventetid i poolen.
+
+### Hvilken database skal jobben bruke?
+
+Bruk samme database som domeneskrivet for en transaksjonell outbox.
+En eksisterende [Cloud SQL](https://docs.nais.io/persistence/cloudsql/)-app
+beholder `spec.gcp.sqlInstances`. Biblioteket leser ingen tilkoblingsvariabler.
+
+Velger appen [Nais Postgres](https://docs.nais.io/persistence/postgres/),
+kobler den seg til en egen Postgres-ressurs med `spec.uses.postgres`.
+Med standardrollen `admin` og uten egendefinert prefiks bruker appen
+`PGJDBCURL` til migrering og `READWRITE_PGJDBCURL` til den vanlige poolen.
+Bruk [Nais-veiledningen for JDBC og roller](https://docs.nais.io/persistence/postgres/how-to/use-in-workload/)
+når appen setter opp sin Exposed-database. Hold tilkoblingsstrenger utenfor logger.
+
 ## Hva målingene betyr
 
 Importer [dashboardet](../ops/dashboard.json) i Grafana og velg en Prometheus-kilde.
-Still inn namespace og app. Tilpass [alarmene](../ops/alerts.rules.yaml) med reelt
-appnavn i stedet for `orders` og egen meldingstype i stedet for `ORDER_CREATED`.
-Legg `groups` under `spec` i appens PrometheusRule. Velg grenser som passer
-intervaller og normal behandlingstid. Manglende kømåling krever én regel per
-forventet type. [Testene](../ops/alerts.test.yaml) viser både ferske og gamle data.
+Still inn namespace og app. [Alarmene](../ops/alerts.rules.yaml) er eksempler.
+Legg `groups` under `spec` i en [PrometheusRule](https://docs.nais.io/observability/alerting/reference/prometheusrule/)
+som appen deployer. Sett `metadata.namespace` og `metadata.labels.team`.
+Tilpass namespace i både spørringer og regelens `labels.namespace`, og velg
+`labels.severity` etter konsekvens. Bytt ut `orders` og `ORDER_CREATED` med
+appens navn og meldingstype. Legg gjerne ved `action` og `runbook_url` som
+peker på konkrete tiltak for appen.
+
+Velg grenser som passer intervaller og normal behandlingstid. Manglende
+kømåling krever én regel per forventet type. [Testene](../ops/alerts.test.yaml)
+viser både ferske og gamle data.
 
 | Prometheus-serie | Bruk |
 | --- | --- |
