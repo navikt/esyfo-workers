@@ -8,5 +8,5 @@
   "network": [],
   "instructions": "Biblioteket bruker Java 21. Ordinær CI kjører scripts/verify.sh med Java 21 og 25. Kontroller også eksempelappen og testbiblioteket. Ikke publiser pakker.",
   "profile": "gradle",
-  "ref": "c075eb9caea13232eeae5088117743b18edfed99"
+  "ref": "0c4946b605f872cc4b14ee246079658ff12b1687"
 }
